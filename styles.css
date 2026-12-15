@@ -1,0 +1,390 @@
+/* =========================================================
+   TaxGPT.pk — styles.css
+   Base styles = final (fully visible) state, so content never
+   hides if animations are unsupported. Motion is layered on via
+   @supports (scroll-driven) or .sda-fallback (JS IntersectionObserver).
+   ========================================================= */
+
+@view-transition { navigation: auto; }
+
+/* Registered so the stat numbers can count up (Number Pop-in) */
+@property --num { syntax: '<integer>'; initial-value: 0; inherits: false; }
+
+:root {
+  --cream: #FAF9F6;
+  --green: #0F5132;
+  --green-2: #34d399;
+  --ink: #1A1D1F;
+  --gold: #D97706;
+  --red: #b91c1c;
+  --line: #e7e2d6;
+  --radius: 18px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--body);
+  overflow-x: clip; /* clip (not hidden) keeps position: sticky working */
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0 0 .5em; letter-spacing: -.02em; }
+h2 { font-size: clamp(2rem, 5vw, 3.4rem); }
+em { font-style: normal; color: var(--green); }
+a { color: inherit; }
+section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; color: var(--gold); margin: 0 0 1rem; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .95rem 1.5rem; border: 0; border-radius: 999px;
+  background: var(--green); color: #fff; font: 700 1rem var(--body); text-decoration: none; cursor: pointer;
+  box-shadow: 0 6px 0 #0a3a24; transition: translate .2s var(--ease), box-shadow .2s var(--ease);
+}
+.btn:hover { translate: 0 -2px; box-shadow: 0 8px 0 #0a3a24; }
+.btn:active { translate: 0 4px; box-shadow: 0 2px 0 #0a3a24; }
+.btn-wa { background: #fff; color: var(--green); box-shadow: 0 6px 0 var(--line), inset 0 0 0 2px var(--green); }
+.btn-sm { padding: .6rem 1.1rem; font-size: .9rem; box-shadow: none; }
+
+/* ---------- Badge + Organic Shimmer ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .45rem .9rem; border-radius: 999px;
+  background: #e6f2ec; color: var(--green); font-weight: 700; font-size: .875rem;
+  border: 1px solid #b7dcc8;
+}
+.badge-sm { padding: .15rem .6rem; font-size: .75rem; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 0 #16a34a80; animation: ping 2s infinite; }
+.shimmer { position: relative; overflow: hidden; isolation: isolate; }
+.shimmer::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .9) 50%, transparent 65%);
+  translate: -100% 0; animation: shimmer 3s ease-in-out infinite;
+}
+
+/* ---------- Nav + Dropdown Menu More ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .8rem clamp(1rem, 4vw, 3rem);
+  background: color-mix(in srgb, var(--cream) 85%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.logo { font: 800 1.35rem var(--display); text-decoration: none; }
+.logo span { color: var(--green); }
+.nav-links { display: flex; gap: 1.25rem; list-style: none; margin: 0; padding: 0; align-items: center; }
+.nav-links a { text-decoration: none; font-weight: 600; }
+.dropdown { position: relative; }
+.dropdown-toggle { display: flex; align-items: center; gap: .35rem; background: none; border: 0; font: 600 1rem var(--body); color: var(--ink); cursor: pointer; padding: .4rem 0; }
+.dropdown-toggle svg { transition: rotate .25s var(--ease); }
+.dropdown-menu {
+  position: absolute; top: 100%; left: -1rem; min-width: 250px;
+  list-style: none; margin: .5rem 0 0; padding: .5rem;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px #1a1d1f1f;
+  opacity: 0; visibility: hidden; translate: 0 -8px;
+  transition: opacity .2s, translate .25s var(--ease), visibility .2s;
+}
+.dropdown-menu a { display: block; padding: .6rem .8rem; border-radius: 10px; }
+.dropdown-menu a:hover, .dropdown-menu a:focus-visible { background: #e6f2ec; color: var(--green); }
+.dropdown:hover .dropdown-menu, .dropdown:focus-within .dropdown-menu { opacity: 1; visibility: visible; translate: 0 0; }
+.dropdown:hover .dropdown-toggle svg, .dropdown:focus-within .dropdown-toggle svg { rotate: 180deg; }
+
+/* =========================================================
+   SCENE 1 — HERO (load-time animations, no scroll needed)
+   ========================================================= */
+.hero {
+  display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: 2rem;
+  min-height: calc(100svh - 64px); padding-top: 3rem;
+}
+.hero-title { font-size: clamp(2.8rem, 8vw, 5.8rem); margin: 1.2rem 0; }
+.hero-title .line { display: block; overflow: hidden; padding-bottom: .06em; }
+.hero-title .line > span { display: inline-block; animation: lineUp 1s var(--ease) both; }
+.hero-title .line:nth-child(2) > span { animation-delay: .12s; }
+.hero-title .line:nth-child(3) > span { animation-delay: .24s; }
+.lede { font-size: 1.15rem; max-width: 34rem; color: #3b4043; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+
+.mascot { margin: 0; justify-self: center; width: min(360px, 80vw); }
+.mascot svg { display: block; width: 100%; height: auto; overflow: visible; animation: walkIn 1.6s var(--ease) .3s both; }
+.owl-body { transform-box: fill-box; transform-origin: 50% 100%; animation: bob .2s ease-in-out .3s 8 alternate, sway 4s ease-in-out 2.2s infinite; }
+.foot-l, .foot-r { animation: step .2s ease-in-out .3s 8 alternate; }
+.foot-r { animation-direction: alternate-reverse; }
+.pupil { transform-box: fill-box; transform-origin: center; animation: blink 5s 2.5s infinite; }
+
+/* =========================================================
+   SCENE 2 — GAVEL STRIKE (Qanooni Hathora)
+   Base = final state: gavel raised after strike, shield visible.
+   ========================================================= */
+.scene-gavel { height: 240vh; padding: 0; background: var(--ink); color: var(--cream); view-timeline: --gavel; }
+.gavel-stage {
+  position: sticky; top: 0; height: 100svh;
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem;
+  padding: 4rem clamp(1.25rem, 5vw, 4rem);
+}
+.gavel-copy p:last-child { color: #c9ccce; max-width: 30rem; }
+.gavel-copy em { color: var(--green-2); }
+.strike-zone { position: relative; width: 320px; height: 300px; justify-self: center; }
+.gavel {
+  position: absolute; left: calc(50% - 46px); top: 92px; width: 240px; height: 120px;
+  transform-origin: 226px 59px; rotate: 18deg; z-index: 2;
+  filter: drop-shadow(0 10px 12px #0006);
+}
+.notice, .shield {
+  position: absolute; left: 50%; bottom: 20px; translate: -50% 0;
+  display: flex; align-items: center; gap: .75rem; width: 230px; padding: 1rem 1.2rem;
+  border-radius: 16px; font: 800 1.1rem/1.15 var(--display);
+}
+.notice small, .shield small { font: 600 .8rem var(--body); opacity: .85; }
+.notice { background: var(--red); color: #fff; opacity: 0; scale: .6; }
+.shield { background: #0b3d26; color: #fff; box-shadow: 0 0 0 2px var(--green-2), 0 0 40px #34d39988; }
+.impact { position: absolute; left: 50%; bottom: 60px; width: 160px; height: 160px; margin-left: -80px; border-radius: 50%; border: 4px solid var(--gold); opacity: 0; }
+
+/* Stats + Number Pop-in */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem; }
+.num { --num: var(--to); counter-reset: n var(--num); display: block; font: 800 clamp(3rem, 7vw, 4.5rem)/1 var(--display); color: var(--green); }
+.num::after { content: counter(n) var(--suffix); }
+.stat p { margin: .5rem 0 0; }
+
+/* =========================================================
+   SCENE 3 — DOCUMENT CHAOS → CARD STACK (+ Card Stack Hover)
+   Gather animates `translate`/`rotate`; hover fan uses `transform`,
+   so the two never fight.
+   ========================================================= */
+.scene-docs { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3rem; view-timeline: --stack; }
+.stack { position: relative; width: min(280px, 78vw); height: 300px; justify-self: center; outline-offset: 12px; border-radius: var(--radius); }
+.doc {
+  position: absolute; inset: 40px 0 auto; height: 200px; padding: 1.25rem;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 12px 30px #1a1d1f1a;
+  translate: calc(var(--i) * 6px) calc(var(--i) * -6px);
+  rotate: calc((var(--i) - 1.5) * 3deg);
+  transform-origin: 50% 130%;
+  transition: transform .5s var(--ease);
+}
+.doc svg { width: 40px; height: 40px; fill: none; stroke: var(--green); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.doc h3 { font-size: 1.3rem; margin: .6rem 0 .2rem; }
+.doc p { margin: 0; color: #5b6166; font-size: .9rem; }
+.doc:nth-child(2) svg { stroke: var(--gold); }
+.stack:hover .doc, .stack:focus-within .doc, .stack:focus .doc {
+  transform: translateX(calc((var(--i) - 1.5) * min(70px, 13vw))) rotate(calc((var(--i) - 1.5) * 9deg)) translateY(-14px);
+}
+
+/* ---------- Services + Learn More Hover ---------- */
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin-top: 2rem; }
+.svc {
+  display: flex; flex-direction: column; padding: 1.75rem; text-decoration: none;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  transition: translate .3s var(--ease), box-shadow .3s, border-color .3s; scroll-margin-top: 90px;
+}
+.svc h3 { font-size: 1.35rem; }
+.svc p { color: #5b6166; margin: 0 0 1.5rem; flex: 1; }
+.more { position: relative; align-self: flex-start; font-weight: 700; color: var(--green); }
+.more i { display: inline-block; font-style: normal; transition: translate .3s var(--ease); }
+.more::after { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 2px; background: var(--gold); scale: 0 1; transform-origin: left; transition: scale .35s var(--ease); }
+.svc:hover, .svc:focus-visible { translate: 0 -4px; border-color: var(--green); box-shadow: 0 14px 30px #0f51321f; }
+.svc:hover .more i, .svc:focus-visible .more i { translate: 6px 0; }
+.svc:hover .more::after, .svc:focus-visible .more::after { scale: 1 1; }
+
+/* ---------- Tools: Checklist + Estimator ---------- */
+.tools { display: grid; grid-template-columns: 1fr 1.3fr; gap: 1.5rem; align-items: start; }
+.panel { position: relative; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.5rem, 4vw, 2.5rem); }
+.panel h2 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+
+.checklist { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .75rem; }
+.checklist label { display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-weight: 600; transition: background .25s, border-color .25s; }
+.checklist input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.checklist svg { width: 26px; height: 26px; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.checklist rect { stroke: #c4c9cc; stroke-width: 2; fill: #fff; transition: fill .25s, stroke .25s; }
+.checklist path { stroke: #fff; stroke-width: 3; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .4s var(--ease) .1s; }
+.checklist input:checked + svg rect { fill: var(--green); stroke: var(--green); }
+.checklist input:checked + svg path { stroke-dashoffset: 0; }
+.checklist label:has(:checked) { background: #f0f7f3; border-color: #b7dcc8; }
+.checklist input:focus-visible + svg { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+.field { display: grid; gap: .4rem; font-weight: 600; font-size: .95rem; margin-bottom: 1.1rem; }
+.field input {
+  width: 100%; padding: .9rem 1rem; font: 500 1rem var(--body); color: var(--ink);
+  background: var(--cream); border: 2px solid var(--line); border-radius: 12px;
+  transition: border-color .2s, color .35s, letter-spacing .35s, text-shadow .35s;
+}
+.field input:focus { border-color: var(--green); outline: none; }
+.toggle { display: flex; border: 0; padding: 4px; margin: 0 0 1.2rem; background: var(--cream); border-radius: 999px; }
+.toggle legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.toggle input { position: absolute; opacity: 0; }
+.toggle label { flex: 1; text-align: center; padding: .7rem; border-radius: 999px; cursor: pointer; font-weight: 700; transition: background .3s, color .3s; }
+.toggle input:checked + label { background: var(--ink); color: #fff; }
+.toggle input[id='st-filer']:checked + label { background: var(--green); }
+.toggle input:focus-visible + label { outline: 3px solid var(--gold); }
+.result { font-size: 1.1rem; margin: 0 0 1rem; }
+.result output { display: block; font: 800 clamp(2rem, 6vw, 3rem)/1.1 var(--display); color: var(--red); }
+.if-filer { display: none; }
+.estimator:has(#st-filer:checked) .if-filer { display: inline; }
+.estimator:has(#st-filer:checked) .if-non { display: none; }
+.estimator:has(#st-filer:checked) output { color: var(--green); animation: pop .6s var(--ease); }
+.note { color: #6b7176; }
+
+/* Confetti Burst — pure CSS, retriggers every time "Filer" is checked */
+.confetti { position: absolute; left: 50%; top: 62%; pointer-events: none; }
+.confetti i { position: absolute; width: 8px; height: 14px; border-radius: 2px; opacity: 0; background: var(--gold); }
+.confetti i:nth-child(3n) { background: var(--green); }
+.confetti i:nth-child(3n+1) { background: var(--green-2); width: 10px; height: 10px; border-radius: 50%; }
+.estimator:has(#st-filer:checked) .confetti i { animation: burst 1s var(--ease) both; }
+
+/* ---------- Avatar Group Hover ---------- */
+.team { text-align: center; }
+.avatars { display: inline-flex; list-style: none; padding: 1rem 1rem 3.5rem; margin: 1.5rem 0 0; }
+.avatars li {
+  position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--c); color: #fff; font: 800 1.1rem var(--display); border: 3px solid var(--cream);
+  margin-left: -18px; transition: margin .4s var(--ease), translate .3s var(--ease);
+}
+.avatars li:first-child { margin-left: 0; }
+.avatars em {
+  position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% -6px; white-space: nowrap;
+  padding: .3rem .6rem; border-radius: 8px; background: var(--ink); color: #fff;
+  font: 600 .75rem var(--body); opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s;
+}
+.avatars:hover li:not(:first-child) { margin-left: 10px; }
+.avatars li:hover { translate: 0 -6px; z-index: 2; }
+.avatars li:hover em { opacity: 1; translate: -50% 0; }
+
+/* ---------- Lead form: Error Stage Shake, Input Clear with Dissolve, Success Check ---------- */
+.contact { display: grid; place-items: center; background: var(--green); scroll-margin-top: 60px; }
+.lead-form { width: min(480px, 100%); background: #fff; border-radius: 24px; padding: clamp(1.5rem, 5vw, 2.5rem); box-shadow: 0 30px 60px #0006; }
+.lead-form h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.lead-form > p { color: #5b6166; margin-top: 0; }
+.input-wrap { position: relative; }
+.input-wrap input { padding-right: 2.8rem; }
+.clear {
+  position: absolute; right: .5rem; top: 50%; translate: 0 -50%; width: 30px; height: 30px;
+  border: 0; border-radius: 50%; background: var(--line); color: var(--ink); font-size: 1.1rem; cursor: pointer;
+  transition: opacity .2s, scale .2s;
+}
+.input-wrap input:placeholder-shown + .clear { opacity: 0; scale: .5; pointer-events: none; }
+.field input.dissolve { color: transparent; text-shadow: 0 0 10px #1a1d1f80; letter-spacing: .35em; }
+.hint { font-weight: 500; color: #6b7176; }
+.field input:user-invalid { border-color: var(--red); background: #fef2f2; animation: shake .45s; }
+.field:has(input:user-invalid) .hint { color: var(--red); }
+
+.btn-submit { position: relative; display: flex; width: 100%; height: 56px; margin: .5rem auto 0; overflow: hidden; transition: width .45s var(--ease), border-radius .45s, background .3s; }
+.btn-submit svg { position: absolute; width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.btn-submit span { transition: opacity .2s; }
+.btn-submit.sent { width: 56px; padding: 0; border-radius: 50%; background: #16a34a; pointer-events: none; }
+.btn-submit.sent span { opacity: 0; }
+.btn-submit.sent svg { stroke-dashoffset: 0; transition: stroke-dashoffset .45s var(--ease) .4s; }
+
+/* ---------- Toast Open / Close ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: max(1.25rem, env(safe-area-inset-bottom)); z-index: 100;
+  display: flex; align-items: center; gap: .75rem; width: min(92vw, 460px); padding: 1rem 1.1rem;
+  background: var(--ink); color: #fff; border-radius: 16px; box-shadow: 0 20px 40px #0005;
+  translate: -50% 150%; opacity: 0; visibility: hidden;
+  transition: translate .45s var(--ease), opacity .3s, visibility .45s;
+}
+.toast.show { translate: -50% 0; opacity: 1; visibility: visible; }
+.toast span { flex: 1; font-weight: 600; font-size: .95rem; }
+.toast-x { background: none; border: 0; color: #fff; font-size: 1.4rem; cursor: pointer; }
+
+.footer { padding: 2rem clamp(1.25rem, 5vw, 4rem); text-align: center; color: #5b6166; }
+
+/* =========================================================
+   KEYFRAMES (shared by CSS scroll timelines and the JS fallback)
+   ========================================================= */
+@keyframes lineUp { from { translate: 0 110%; clip-path: inset(0 0 100% 0); } to { translate: 0 0; clip-path: inset(0); } }
+@keyframes reveal { from { clip-path: inset(100% 0 0 0); translate: 0 .4em; } to { clip-path: inset(0); translate: 0 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 40px; } }
+@keyframes pop { 0% { opacity: 0; scale: .6; } 70% { opacity: 1; scale: 1.08; } 100% { scale: 1; } }
+@keyframes count { from { --num: 0; } }
+@keyframes shimmer { 0%, 55% { translate: -100% 0; } 100% { translate: 100% 0; } }
+@keyframes ping { 70%, 100% { box-shadow: 0 0 0 8px #16a34a00; } }
+@keyframes walkIn { from { translate: 70vw 0; } }
+@keyframes bob { to { translate: 0 -6px; } }
+@keyframes sway { 50% { rotate: 2deg; } }
+@keyframes step { to { translate: 0 -5px; } }
+@keyframes blink { 0%, 96%, 100% { scale: 1 1; } 98% { scale: 1 .1; } }
+@keyframes shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
+@keyframes burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(.4); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(240deg) scale(1); }
+}
+@keyframes gather { from { translate: var(--sx) var(--sy); rotate: var(--sr); } }
+/* Gavel: lift → strike (45%) → rebound */
+@keyframes strike { 0%, 10% { rotate: 55deg; } 45% { rotate: -3deg; } 50% { rotate: 0deg; } 65%, 100% { rotate: 18deg; } }
+@keyframes noticeOut { 0%, 46% { opacity: 1; scale: 1; } 50% { scale: .92; translate: -52% 0; } 56%, 100% { opacity: 0; scale: .6; } }
+@keyframes shieldIn { 0%, 50% { opacity: 0; scale: .4; } 62% { opacity: 1; scale: 1.12; } 72%, 100% { opacity: 1; scale: 1; } }
+@keyframes impact { 0%, 47% { opacity: 0; scale: .2; } 50% { opacity: 1; scale: .5; } 66%, 100% { opacity: 0; scale: 2; } }
+
+/* =========================================================
+   MODERN PATH — pure CSS scroll-driven animations (zero JS)
+   ========================================================= */
+@supports (animation-timeline: view()) {
+  [data-scroll-animate='rise'] { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  [data-scroll-animate='reveal'] { animation: reveal linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; }
+  [data-scroll-animate='pop'] { animation: pop linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+  .stat .num { animation: count linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+
+  .gavel   { animation: strike linear both;    animation-timeline: --gavel; animation-range: contain 0% contain 70%; }
+  .notice  { animation: noticeOut linear both; animation-timeline: --gavel; animation-range: contain 0% contain 70%; }
+  .shield  { animation: shieldIn linear both;  animation-timeline: --gavel; animation-range: contain 0% contain 70%; }
+  .impact  { animation: impact linear both;    animation-timeline: --gavel; animation-range: contain 0% contain 70%; }
+
+  .doc { animation: gather linear both; animation-timeline: --stack; animation-range: entry 0% cover 50%; }
+}
+
+/* =========================================================
+   FALLBACK PATH — app.js adds .sda-fallback, then .is-in per element
+   (iOS 16–18, older Safari/Firefox). Same keyframes, time-based.
+   ========================================================= */
+.sda-fallback :is([data-scroll-animate='rise'], [data-scroll-animate='reveal'], [data-scroll-animate='pop']):not(.is-in) { opacity: 0; }
+.sda-fallback [data-scroll-animate='rise'].is-in { animation: rise .8s var(--ease) both; }
+.sda-fallback [data-scroll-animate='reveal'].is-in { animation: reveal .9s var(--ease) both; }
+.sda-fallback [data-scroll-animate='pop'].is-in { animation: pop .7s var(--ease) both; }
+.sda-fallback .stat.is-in .num { animation: count 1.4s var(--ease) both; }
+
+.sda-fallback .gavel-stage:not(.is-in) .gavel { rotate: 55deg; }
+.sda-fallback .gavel-stage:not(.is-in) .notice { opacity: 1; scale: 1; }
+.sda-fallback .gavel-stage:not(.is-in) .shield { opacity: 0; }
+.sda-fallback .gavel-stage.is-in :is(.gavel, .notice, .shield, .impact) { animation: strike 2.2s ease-in-out .3s both; }
+.sda-fallback .gavel-stage.is-in .notice { animation-name: noticeOut; }
+.sda-fallback .gavel-stage.is-in .shield { animation-name: shieldIn; }
+.sda-fallback .gavel-stage.is-in .impact { animation-name: impact; }
+
+.sda-fallback .stack:not(.is-in) .doc { translate: var(--sx) var(--sy); rotate: var(--sr); }
+.sda-fallback .stack.is-in .doc { animation: gather 1s var(--ease) both; animation-delay: calc(var(--i) * 90ms); }
+
+/* ---------- Responsive (down to 375px / iPhone X) ---------- */
+@media (max-width: 860px) {
+  .hero, .gavel-stage, .scene-docs, .tools { grid-template-columns: 1fr; }
+  .hero { text-align: left; min-height: auto; }
+  .mascot { width: min(240px, 60vw); grid-row: 1; }
+  .gavel-stage { align-content: center; gap: 1rem; padding-block: 5rem 2rem; }
+  .strike-zone { scale: .85; margin-top: -1.5rem; }
+  .stats { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .hide-sm { display: none; }
+  .nav { gap: .5rem; }
+  .logo { font-size: 1.1rem; }
+  .dropdown-menu { left: auto; right: -5rem; min-width: 230px; }
+  .cta-row .btn { width: 100%; }
+  .strike-zone { scale: .75; margin-block: -2.5rem -1rem; }
+  .avatars li { width: 54px; height: 54px; }
+  .avatars:hover li:not(:first-child) { margin-left: 4px; }
+}
+
+/* ---------- Reduced motion: everything rests in its final, readable state ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  .scene-gavel { height: auto; }
+  .gavel-stage { position: static; height: auto; }
+}
