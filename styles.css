@@ -25,7 +25,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
   margin: 0;
   background: var(--cream);
@@ -61,7 +61,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
   border: 1px solid #b7dcc8;
 }
 .badge-sm { padding: .15rem .6rem; font-size: .75rem; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 0 #16a34a80; animation: ping 2s infinite; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; animation: ping 2s infinite; }
 .shimmer { position: relative; overflow: hidden; isolation: isolate; }
 .shimmer::after {
   content: ''; position: absolute; inset: 0; z-index: -1;
@@ -74,8 +74,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
   position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: .8rem clamp(1rem, 4vw, 3rem);
-  background: color-mix(in srgb, var(--cream) 85%, transparent);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: rgba(250, 249, 246, .97);
   border-bottom: 1px solid var(--line);
 }
 .logo { font: 800 1.35rem var(--display); text-decoration: none; }
@@ -101,6 +100,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
    SCENE 1 — HERO (load-time animations, no scroll needed)
    ========================================================= */
 .hero {
+  overflow: hidden; overflow: clip; /* owl walks in from off-screen */
   display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: 2rem;
   min-height: calc(100svh - 64px); padding-top: 3rem;
 }
@@ -123,7 +123,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
    SCENE 2 — GAVEL STRIKE (Qanooni Hathora)
    Base = final state: gavel raised after strike, shield visible.
    ========================================================= */
-.scene-gavel { height: 240vh; padding: 0; background: var(--ink); color: var(--cream); view-timeline: --gavel; }
+.scene-gavel { height: 240vh; padding: 0; overflow-x: clip; /* clip, not hidden: keeps sticky stage working */ background: var(--ink); color: var(--cream); view-timeline: --gavel; }
 .gavel-stage {
   position: sticky; top: 0; height: 100svh;
   display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem;
@@ -135,8 +135,8 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 .gavel {
   position: absolute; left: calc(50% - 46px); top: 92px; width: 240px; height: 120px;
   transform-origin: 226px 59px; rotate: 18deg; z-index: 2;
-  filter: drop-shadow(0 10px 12px #0006);
 }
+.gavel, .notice, .shield, .impact { will-change: transform, opacity; }
 .notice, .shield {
   position: absolute; left: 50%; bottom: 20px; translate: -50% 0;
   display: flex; align-items: center; gap: .75rem; width: 230px; padding: 1rem 1.2rem;
@@ -144,7 +144,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 }
 .notice small, .shield small { font: 600 .8rem var(--body); opacity: .85; }
 .notice { background: var(--red); color: #fff; opacity: 0; scale: .6; }
-.shield { background: #0b3d26; color: #fff; box-shadow: 0 0 0 2px var(--green-2), 0 0 40px #34d39988; }
+.shield { background: #0b3d26; color: #fff; box-shadow: 0 0 0 2px var(--green-2), 0 0 24px #34d39966; }
 .impact { position: absolute; left: 50%; bottom: 60px; width: 160px; height: 160px; margin-left: -80px; border-radius: 50%; border: 4px solid var(--gold); opacity: 0; }
 
 /* Stats + Number Pop-in */
@@ -159,7 +159,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
    Gather animates `translate`/`rotate`; hover fan uses `transform`,
    so the two never fight.
    ========================================================= */
-.scene-docs { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3rem; view-timeline: --stack; }
+.scene-docs { overflow: hidden; overflow: clip; /* scattered cards start off-screen */ display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3rem; view-timeline: --stack; }
 .stack { position: relative; width: min(280px, 78vw); height: 300px; justify-self: center; outline-offset: 12px; border-radius: var(--radius); }
 .doc {
   position: absolute; inset: 40px 0 auto; height: 200px; padding: 1.25rem;
@@ -305,7 +305,7 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
 @keyframes pop { 0% { opacity: 0; scale: .6; } 70% { opacity: 1; scale: 1.08; } 100% { scale: 1; } }
 @keyframes count { from { --num: 0; } }
 @keyframes shimmer { 0%, 55% { translate: -100% 0; } 100% { translate: 100% 0; } }
-@keyframes ping { 70%, 100% { box-shadow: 0 0 0 8px #16a34a00; } }
+@keyframes ping { 50% { opacity: .3; } }
 @keyframes walkIn { from { translate: 70vw 0; } }
 @keyframes bob { to { translate: 0 -6px; } }
 @keyframes sway { 50% { rotate: 2deg; } }
@@ -374,7 +374,8 @@ section { padding: clamp(4rem, 10vw, 8rem) clamp(1.25rem, 5vw, 4rem); }
   .hide-sm { display: none; }
   .nav { gap: .5rem; }
   .logo { font-size: 1.1rem; }
-  .dropdown-menu { left: auto; right: -5rem; min-width: 230px; }
+  .dropdown { position: static; }
+  .dropdown-menu { left: .75rem; right: .75rem; min-width: 0; }
   .cta-row .btn { width: 100%; }
   .strike-zone { scale: .75; margin-block: -2.5rem -1rem; }
   .avatars li { width: 54px; height: 54px; }
